@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WeatherPulse — Real-Time Weather Forecast App</title>
+  <meta name="description" content="Interactive real-time weather dashboard built with Fetch API, Async/Await, and dynamic weather condition imagery." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="bg-orb orb-1" aria-hidden="true"></div>
+  <div class="bg-orb orb-2" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand-group">
+        <div class="brand">
+          <img src="assets/icons/clouds.png" alt="WeatherPulse logo" class="brand-icon" />
+          <div>
+            <h1 class="brand-title">WeatherPulse</h1>
+            <p class="brand-sub">Real-Time Forecast Dashboard</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="sourceBadge" class="source-badge" title="Active weather data source">
+          <span class="status-dot"></span>
+          <span id="sourceLabel">Live API</span>
+        </span>
+        <div class="unit-toggle" role="group" aria-label="Temperature unit">
+          <button type="button" class="unit-btn active" data-unit="metric" aria-pressed="true">°C</button>
+          <button type="button" class="unit-btn" data-unit="imperial" aria-pressed="false">°F</button>
+        </div>
+        <button type="button" id="apiKeyBtn" class="ghost-btn" aria-haspopup="dialog" aria-controls="apiKeyModal">
+          API Key
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Search Bar Section -->
+    <section class="search-section" aria-label="Search city weather">
+      <form id="searchForm" class="search-bar" novalidate>
+        <label for="cityInput" class="sr-only">Enter city name</label>
+        <input
+          type="text"
+          id="cityInput"
+          class="search-input"
+          placeholder="Search city (e.g., London, Tokyo, Mumbai, New York)..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button type="submit" id="searchBtn" class="search-btn" aria-label="Search weather">
+          <img src="assets/icons/search.png" alt="" class="search-icon" />
+        </button>
+      </form>
+
+      <div class="quick-cities" aria-label="Popular cities">
+        <span class="quick-label">Quick search:</span>
+        <button type="button" class="city-chip" data-city="London">London</button>
+        <button type="button" class="city-chip" data-city="Tokyo">Tokyo</button>
+        <button type="button" class="city-chip" data-city="Mumbai">Mumbai</button>
+        <button type="button" class="city-chip" data-city="New York">New York</button>
+        <button type="button" class="city-chip" data-city="Reykjavik">Reykjavik</button>
+        <button type="button" class="city-chip" data-city="Sydney">Sydney</button>
+      </div>
+    </section>
+
+    <!-- Error Banner -->
+    <div id="errorBanner" class="error-banner hidden" role="alert" aria-live="assertive">
+      <div class="error-content">
+        <span class="error-badge">Error</span>
+        <p id="errorMessage" class="error-text">Unable to load weather data.</p>
+      </div>
+      <button type="button" id="dismissErrorBtn" class="error-close" aria-label="Dismiss error">&times;</button>
+    </div>
+
+    <!-- Loading Overlay / State -->
+    <section id="loadingState" class="loading-card hidden" aria-live="polite" aria-busy="true">
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="loading-text">Fetching live meteorological data...</p>
+    </section>
+
+    <!-- Weather Dashboard Content -->
+    <div id="weatherContent" class="dashboard-grid">
+      <!-- Primary Hero Weather Card -->
+      <article id="heroCard" class="hero-card theme-clouds">
+        <div class="hero-top">
+          <div>
+            <div class="location-row">
+              <h2 id="cityName" class="city-name">—</h2>
+              <span id="countryBadge" class="country-badge">—</span>
+            </div>
+            <p id="dateTime" class="date-time">Loading local date...</p>
+          </div>
+          <span id="conditionPill" class="condition-pill">—</span>
+        </div>
+
+        <div class="hero-main">
+          <div class="icon-wrap">
+            <img id="weatherIcon" src="assets/icons/clouds.png" alt="Current weather condition" class="weather-icon" />
+          </div>
+          <div class="temp-wrap">
+            <div class="temp-line">
+              <span id="temperature" class="temperature">--</span>
+              <span id="tempUnit" class="temp-unit">°C</span>
+            </div>
+            <p id="weatherDesc" class="weather-desc">—</p>
+            <div class="temp-meta">
+              <span>Feels like <strong id="feelsLike">--</strong></span>
+              <span class="meta-sep">&bull;</span>
+              <span>H: <strong id="tempMax">--</strong></span>
+              <span>L: <strong id="tempMin">--</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Detail Cards using uploaded Humidity & Wind PNGs -->
+        <div class="primary-metrics">
+          <div class="metric-box">
+            <div class="metric-icon-badge humidity-badge">
+              <img src="assets/icons/humidity.png" alt="Humidity icon" class="metric-icon" />
+            </div>
+            <div class="metric-info">
+              <span class="metric-label">Humidity</span>
+              <strong id="humidityValue" class="metric-value">--%</strong>
+              <div class="mini-bar" aria-hidden="true">
+                <div id="humidityBar" class="mini-bar-fill"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="metric-box">
+            <div class="metric-icon-badge wind-badge">
+              <img src="assets/icons/wind.png" alt="Wind speed icon" class="metric-icon" />
+            </div>
+            <div class="metric-info">
+              <span class="metric-label">Wind Speed</span>
+              <strong id="windValue" class="metric-value">-- km/h</strong>
+              <span id="windDirection" class="metric-sub">Direction: —</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Side Secondary Stats & Icon Key -->
+      <aside class="side-column">
+        <article class="stats-card">
+          <h3 class="section-heading">Atmospheric Details</h3>
+          <div class="stats-grid">
+            <div class="stat-tile">
+              <span class="stat-label">Pressure</span>
+              <strong id="pressureValue" class="stat-value">— hPa</strong>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">Visibility</span>
+              <strong id="visibilityValue" class="stat-value">— km</strong>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">Cloud Cover</span>
+              <strong id="cloudsValue" class="stat-value">—%</strong>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-label">Coordinates</span>
+              <strong id="coordsValue" class="stat-value mono">—</strong>
+            </div>
+          </div>
+        </article>
+
+        <article class="legend-card">
+          <h3 class="section-heading">Condition Icon Set</h3>
+          <div class="icon-legend">
+            <div class="legend-item">
+              <img src="assets/icons/clear.png" alt="Clear sky" />
+              <span>Clear</span>
+            </div>
+            <div class="legend-item">
+              <img src="assets/icons/clouds.png" alt="Cloudy" />
+              <span>Clouds</span>
+            </div>
+            <div class="legend-item">
+              <img src="assets/icons/mist.png" alt="Mist or fog" />
+              <span>Mist</span>
+            </div>
+            <div class="legend-item">
+              <img src="assets/icons/drizzle.png" alt="Drizzle" />
+              <span>Drizzle</span>
+            </div>
+            <div class="legend-item">
+              <img src="assets/icons/rain.png" alt="Rain" />
+              <span>Rain</span>
+            </div>
+            <div class="legend-item">
+              <img src="assets/icons/snow.png" alt="Snow" />
+              <span>Snow</span>
+            </div>
+          </div>
+        </article>
+      </aside>
+
+      <!-- Upcoming Forecast Strip -->
+      <section class="forecast-card" aria-label="Upcoming forecast">
+        <div class="forecast-header">
+          <h3 class="section-heading">Upcoming Forecast</h3>
+          <span id="updatedAt" class="updated-at">Last updated: —</span>
+        </div>
+        <div id="forecastStrip" class="forecast-strip">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- API Key Configuration Modal -->
+  <div id="apiKeyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle" class="modal-title">OpenWeatherMap API Key</h2>
+        <button type="button" id="closeModalBtn" class="modal-close" aria-label="Close modal">&times;</button>
+      </div>
+      <p class="modal-desc">
+        Enter your free OpenWeatherMap API key to query <code>api.openweathermap.org</code> directly. Your key is stored only in your browser's localStorage. When left blank, the app automatically uses live Open-Meteo weather data so it works immediately.
+      </p>
+      <form id="apiKeyForm">
+        <label for="apiKeyInput" class="input-label">API Key</label>
+        <input
+          type="password"
+          id="apiKeyInput"
+          class="modal-input"
+          placeholder="Paste your OpenWeatherMap API key..."
+          autocomplete="off"
+        />
+        <div class="modal-actions">
+          <button type="button" id="clearKeyBtn" class="ghost-btn">Use Free Fallback</button>
+          <button type="submit" class="primary-btn">Save &amp; Reload</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
