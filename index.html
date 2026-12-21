@@ -3,46 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Atmosphere — Real-Time Weather Forecast App</title>
-  <meta name="description" content="A creative, responsive real-time weather dashboard featuring dynamic atmospheric themes, interactive hourly temperature curves, sunrise-to-sunset arc, and live forecast data." />
+  <title>SkyView — Clean Real-Time Weather App</title>
+  <meta name="description" content="Bright, clean, mobile-friendly real-time weather forecast app with dynamic sky colors, live temperature curve, humidity & wind metrics, and 5-day outlook." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body class="weather-clouds is-day">
-  <!-- Living Atmospheric Background Layers -->
+  <!-- Bright Soft Sky Background -->
   <div class="sky-backdrop" aria-hidden="true"></div>
-  <div class="sky-glow glow-a" aria-hidden="true"></div>
-  <div class="sky-glow glow-b" aria-hidden="true"></div>
+  <div class="sun-orb" aria-hidden="true"></div>
   <div id="fxLayer" class="fx-layer" aria-hidden="true"></div>
 
-  <!-- Top Bar -->
+  <!-- Clean Slim Header -->
   <header class="topbar">
     <div class="container topbar-inner">
       <div class="brand">
-        <div class="brand-badge-icon">
-          <img src="assets/icons/clouds.png" alt="Weather logo" class="brand-img" />
+        <div class="brand-icon-wrap">
+          <img src="assets/icons/clouds.png" alt="SkyView logo" class="brand-img" />
         </div>
-        <div>
-          <h1 class="brand-title">Atmosphere</h1>
-          <p class="brand-sub">Live Weather &amp; Forecast</p>
+        <div class="brand-copy">
+          <h1 class="brand-title">SkyView</h1>
+          <span id="sourceLabel" class="brand-sub">Live Weather</span>
         </div>
       </div>
 
       <div class="topbar-actions">
-        <span id="sourceBadge" class="source-pill" title="Active weather provider">
-          <span class="live-dot"></span>
-          <span id="sourceLabel">Live API</span>
-        </span>
-
-        <button type="button" id="locateBtn" class="icon-action-btn" title="Use my current location" aria-label="Use my current location">
+        <button type="button" id="locateBtn" class="header-btn" title="Use current location" aria-label="Use my location">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
             <circle cx="12" cy="12" r="7" opacity="0.45"></circle>
           </svg>
-          <span class="btn-label">Locate</span>
+          <span class="hide-xs">Locate</span>
         </button>
 
         <div class="unit-switch" role="group" aria-label="Temperature unit">
@@ -50,7 +44,7 @@
           <button type="button" class="unit-btn" data-unit="imperial" aria-pressed="false">°F</button>
         </div>
 
-        <button type="button" id="apiKeyBtn" class="ghost-btn" aria-haspopup="dialog" aria-controls="apiKeyModal">
+        <button type="button" id="apiKeyBtn" class="header-btn" aria-haspopup="dialog" aria-controls="apiKeyModal">
           API Key
         </button>
       </div>
@@ -58,15 +52,15 @@
   </header>
 
   <main class="container main-shell">
-    <!-- Search Row -->
-    <section class="search-zone" aria-label="Search city weather">
+    <!-- Search Bar -->
+    <section class="search-section" aria-label="Search city">
       <form id="searchForm" class="search-bar" novalidate>
-        <label for="cityInput" class="sr-only">Search city name</label>
+        <label for="cityInput" class="sr-only">Enter city name</label>
         <input
           type="text"
           id="cityInput"
           class="search-input"
-          placeholder="Search any city — London, Tokyo, Mumbai, New York, Paris…"
+          placeholder="Search city (e.g., London, Tokyo, Mumbai)…"
           autocomplete="off"
           spellcheck="false"
         />
@@ -75,46 +69,41 @@
         </button>
       </form>
 
-      <div class="chips-row">
+      <!-- Clean Swipeable Chips Row on Mobile -->
+      <div class="chips-scroll">
         <div class="chips-group" aria-label="Popular cities">
-          <span class="chips-label">Explore</span>
           <button type="button" class="city-chip" data-city="London">London</button>
           <button type="button" class="city-chip" data-city="Tokyo">Tokyo</button>
           <button type="button" class="city-chip" data-city="Mumbai">Mumbai</button>
           <button type="button" class="city-chip" data-city="New York">New York</button>
-          <button type="button" class="city-chip" data-city="Reykjavik">Reykjavik</button>
+          <button type="button" class="city-chip" data-city="Paris">Paris</button>
           <button type="button" class="city-chip" data-city="Sydney">Sydney</button>
         </div>
-        <div id="recentWrap" class="chips-group hidden" aria-label="Recent searches">
-          <span class="chips-label">Recent</span>
-          <div id="recentChips" class="recent-chips"></div>
+        <div id="recentWrap" class="chips-group recent-group hidden" aria-label="Recent searches">
+          <span class="recent-divider" aria-hidden="true"></span>
+          <div id="recentChips" class="chips-group"></div>
         </div>
       </div>
     </section>
 
     <!-- Error Banner -->
     <div id="errorBanner" class="error-banner hidden" role="alert" aria-live="assertive">
-      <div class="error-body">
-        <span class="error-tag">Alert</span>
-        <p id="errorMessage" class="error-text">Unable to load weather data.</p>
-      </div>
+      <p id="errorMessage" class="error-text">Unable to load weather data.</p>
       <button type="button" id="dismissErrorBtn" class="error-close" aria-label="Dismiss error">&times;</button>
     </div>
 
-    <!-- Loading Skeleton State -->
-    <section id="loadingState" class="loading-state hidden" aria-live="polite" aria-busy="true">
-      <div class="weather-loader" aria-hidden="true">
-        <span></span><span></span><span></span>
-      </div>
-      <p class="loading-text">Tuning into live atmospheric data…</p>
+    <!-- Loading State -->
+    <section id="loadingState" class="card loading-card hidden" aria-live="polite" aria-busy="true">
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="loading-text">Loading live weather…</p>
     </section>
 
-    <!-- Bento Weather Dashboard -->
-    <div id="weatherContent" class="bento-grid">
-      <!-- 1. Hero Current Weather Bento Card -->
-      <article id="heroCard" class="bento-card hero-card">
+    <!-- Clean Main Dashboard -->
+    <div id="weatherContent" class="dashboard">
+      <!-- 1. Hero Weather Card -->
+      <article id="heroCard" class="card hero-card">
         <div class="hero-top">
-          <div class="location-block">
+          <div>
             <div class="location-line">
               <h2 id="cityName" class="city-name">—</h2>
               <span id="countryBadge" class="country-pill">—</span>
@@ -124,174 +113,122 @@
           <span id="conditionPill" class="condition-pill">—</span>
         </div>
 
-        <div class="hero-center">
-          <div class="hero-visual">
-            <div class="icon-halo" aria-hidden="true"></div>
-            <img id="weatherIcon" src="assets/icons/clouds.png" alt="Current weather condition" class="hero-icon" />
+        <div class="hero-main">
+          <div class="hero-icon-wrap">
+            <img id="weatherIcon" src="assets/icons/clouds.png" alt="Current weather" class="hero-icon" />
           </div>
 
-          <div class="hero-temp-block">
-            <div class="temp-display">
-              <span id="temperature" class="temp-number">--</span>
+          <div class="hero-temp-wrap">
+            <div class="temp-row">
+              <span id="temperature" class="temp-big">--</span>
               <span id="tempUnit" class="temp-unit">°C</span>
             </div>
             <p id="weatherDesc" class="weather-desc">—</p>
-            <div class="temp-range-pills">
-              <span class="range-chip">Feels <strong id="feelsLike">--</strong></span>
-              <span class="range-chip">H <strong id="tempMax">--</strong></span>
-              <span class="range-chip">L <strong id="tempMin">--</strong></span>
+            <div class="range-row">
+              <span>Feels like <strong id="feelsLike">--</strong></span>
+              <span class="dot-sep">&bull;</span>
+              <span>H: <strong id="tempMax">--</strong></span>
+              <span>L: <strong id="tempMin">--</strong></span>
             </div>
           </div>
         </div>
 
-        <!-- Smart Creative Weather Tip -->
-        <div class="smart-tip">
-          <span class="tip-badge" id="tipBadge">TIP</span>
-          <p id="smartTipText" class="tip-text">Checking conditions to prepare your weather insight…</p>
+        <div class="tip-strip">
+          <span id="tipBadge" class="tip-badge">TIP</span>
+          <p id="smartTipText" class="tip-text">Fetching today's recommendation…</p>
         </div>
       </article>
 
-      <!-- 2. Interactive Hourly Temperature Curve -->
-      <article class="bento-card curve-card">
-        <div class="card-head">
-          <div>
-            <h3 class="card-title">Temperature Trend</h3>
-            <p id="curveSubtitle" class="card-sub">Next 24 hours · Hover to inspect</p>
-          </div>
-          <span id="updatedAt" class="updated-pill">Synced —</span>
-        </div>
-
-        <div id="curveStage" class="curve-stage">
-          <svg id="tempCurveSvg" viewBox="0 0 640 190" preserveAspectRatio="none" aria-label="Hourly temperature curve"></svg>
-          <div id="curveTooltip" class="curve-tooltip hidden" role="status">
-            <img id="tipIcon" src="assets/icons/clouds.png" alt="" />
-            <div>
-              <strong id="tipTemp" class="mono">—</strong>
-              <span id="tipTime">—</span>
+      <!-- 2. Clean Key Metrics Grid (2×2 on mobile, 4×1 on desktop) -->
+      <section class="metrics-row" aria-label="Key weather metrics">
+        <article class="card metric-card">
+          <div class="metric-top">
+            <div class="metric-badge humidity-badge">
+              <img src="assets/icons/humidity.png" alt="Humidity" />
             </div>
+            <span id="humidityStatus" class="mini-pill">Comfortable</span>
           </div>
-        </div>
-
-        <div class="curve-summary">
-          <div class="summary-chip">
-            <span class="sum-k">Peak Today</span>
-            <strong id="curvePeak" class="sum-v mono">--</strong>
-          </div>
-          <div class="summary-chip">
-            <span class="sum-k">Low Today</span>
-            <strong id="curveLow" class="sum-v mono">--</strong>
-          </div>
-          <div class="summary-chip">
-            <span class="sum-k">Avg Temp</span>
-            <strong id="curveAvg" class="sum-v mono">--</strong>
-          </div>
-        </div>
-      </article>
-
-      <!-- 3. Humidity Metric Card (uses uploaded humidity.png) -->
-      <article class="bento-card metric-card">
-        <div class="metric-head">
-          <div class="metric-icon-box humidity-box">
-            <img src="assets/icons/humidity.png" alt="Humidity icon" class="metric-img" />
-          </div>
-          <span id="humidityStatus" class="status-tag">Comfortable</span>
-        </div>
-        <div class="metric-body">
           <span class="metric-label">Humidity</span>
-          <strong id="humidityValue" class="metric-big mono">--%</strong>
-        </div>
-        <div class="progress-rail" aria-hidden="true">
-          <div id="humidityBar" class="progress-fill humidity-fill"></div>
-        </div>
-        <p id="humidityHint" class="metric-note">Moisture level in the air</p>
-      </article>
+          <strong id="humidityValue" class="metric-value">--%</strong>
+          <div class="bar-track" aria-hidden="true">
+            <div id="humidityBar" class="bar-fill"></div>
+          </div>
+          <span id="humidityHint" class="metric-hint">Moisture in the air</span>
+        </article>
 
-      <!-- 4. Wind Speed & Compass Card (uses uploaded wind.png) -->
-      <article class="bento-card metric-card wind-card">
-        <div class="metric-head">
-          <div class="metric-icon-box wind-box">
-            <img src="assets/icons/wind.png" alt="Wind speed icon" class="metric-img" />
+        <article class="card metric-card">
+          <div class="metric-top">
+            <div class="metric-badge wind-badge">
+              <img src="assets/icons/wind.png" alt="Wind" />
+            </div>
+            <div class="compass" aria-hidden="true">
+              <span class="comp-n">N</span>
+              <span id="compassNeedle" class="compass-needle"></span>
+            </div>
           </div>
-          <div class="compass-dial" aria-label="Wind direction compass">
-            <span class="comp-n">N</span>
-            <span id="compassNeedle" class="compass-needle"></span>
-            <span class="compass-center"></span>
-          </div>
-        </div>
-        <div class="metric-body">
           <span class="metric-label">Wind Speed</span>
-          <strong id="windValue" class="metric-big mono">-- km/h</strong>
-        </div>
-        <p id="windDirection" class="metric-note">Direction: —</p>
-      </article>
+          <strong id="windValue" class="metric-value">-- km/h</strong>
+          <span id="windDirection" class="metric-hint">Direction: —</span>
+        </article>
 
-      <!-- 5. Sunrise → Sunset Living Arc Card -->
-      <article class="bento-card sun-card">
-        <div class="card-head compact">
-          <h3 class="card-title">Daylight Arc</h3>
-          <span id="dayPhaseBadge" class="status-tag amber-tag">Daylight</span>
-        </div>
+        <article class="card metric-card">
+          <div class="metric-top">
+            <span class="metric-label">Daylight</span>
+            <span id="dayPhaseBadge" class="mini-pill sun-pill">Daylight</span>
+          </div>
+          <div class="sun-mini-arc">
+            <svg viewBox="0 0 240 120" class="sun-arc-svg" aria-label="Sunrise to sunset arc">
+              <defs>
+                <linearGradient id="sunArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#f59e0b" />
+                  <stop offset="50%" stop-color="#facc15" />
+                  <stop offset="100%" stop-color="#fb7185" />
+                </linearGradient>
+              </defs>
+              <path d="M 20 104 A 100 100 0 0 1 220 104" fill="none" stroke="#dbeafe" stroke-width="6" stroke-dasharray="6 6" />
+              <path id="sunArcProgress" d="M 20 104 A 100 100 0 0 1 220 104" fill="none" stroke="url(#sunArcGrad)" stroke-width="6" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="157" />
+              <line x1="8" y1="104" x2="232" y2="104" stroke="#cbd5e1" stroke-width="1.5" />
+              <circle id="sunDot" cx="120" cy="4" r="7" fill="#f59e0b" stroke="#ffffff" stroke-width="2.5" />
+            </svg>
+          </div>
+          <div class="sun-times-row">
+            <span>Rise <strong id="sunriseTime">—</strong></span>
+            <span>Set <strong id="sunsetTime">—</strong></span>
+          </div>
+        </article>
 
-        <div class="sun-arc-wrap">
-          <svg viewBox="0 0 240 120" class="sun-arc-svg" aria-label="Sunrise and sunset progress arc">
-            <defs>
-              <linearGradient id="sunArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#f59e0b" />
-                <stop offset="50%" stop-color="#fde047" />
-                <stop offset="100%" stop-color="#fb7185" />
-              </linearGradient>
-            </defs>
-            <path d="M 20 104 A 100 100 0 0 1 220 104" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="5" stroke-dasharray="6 6" />
-            <path id="sunArcProgress" d="M 20 104 A 100 100 0 0 1 220 104" fill="none" stroke="url(#sunArcGrad)" stroke-width="6" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="157" />
-            <line x1="8" y1="104" x2="232" y2="104" stroke="rgba(255,255,255,0.18)" stroke-width="1" />
-            <circle id="sunDot" cx="120" cy="4" r="7" fill="#fde047" stroke="#ffffff" stroke-width="2" />
-          </svg>
-        </div>
+        <article class="card metric-card">
+          <span class="metric-label">Atmosphere</span>
+          <div class="detail-pairs">
+            <div class="pair">
+              <span>Pressure</span>
+              <strong id="pressureValue">— hPa</strong>
+            </div>
+            <div class="pair">
+              <span>Visibility</span>
+              <strong id="visibilityValue">— km</strong>
+            </div>
+            <div class="pair">
+              <span>Clouds</span>
+              <strong id="cloudsValue">—%</strong>
+            </div>
+            <div class="pair">
+              <span>UV Index</span>
+              <strong id="uvValue">—</strong>
+            </div>
+          </div>
+          <span id="coordsLine" class="metric-hint">Coordinates: —</span>
+        </article>
+      </section>
 
-        <div class="sun-times">
+      <!-- 3. Forecast Section (Hourly / 5-Day Toggle) -->
+      <section class="card forecast-card" aria-label="Forecast">
+        <div class="section-head">
           <div>
-            <span class="sun-label">Sunrise</span>
-            <strong id="sunriseTime" class="sun-val mono">—</strong>
+            <h3 class="section-title">Forecast</h3>
+            <p id="updatedAt" class="section-sub">Updated —</p>
           </div>
-          <div class="align-right">
-            <span class="sun-label">Sunset</span>
-            <strong id="sunsetTime" class="sun-val mono">—</strong>
-          </div>
-        </div>
-      </article>
-
-      <!-- 6. Atmospheric Details Grid Card -->
-      <article class="bento-card details-card">
-        <h3 class="card-title">Atmosphere</h3>
-        <div class="mini-grid">
-          <div class="mini-tile">
-            <span class="mini-k">Pressure</span>
-            <strong id="pressureValue" class="mini-v mono">— hPa</strong>
-          </div>
-          <div class="mini-tile">
-            <span class="mini-k">Visibility</span>
-            <strong id="visibilityValue" class="mini-v mono">— km</strong>
-          </div>
-          <div class="mini-tile">
-            <span class="mini-k">Cloud Cover</span>
-            <strong id="cloudsValue" class="mini-v mono">—%</strong>
-          </div>
-          <div class="mini-tile">
-            <span class="mini-k">UV Index</span>
-            <strong id="uvValue" class="mini-v mono">—</strong>
-          </div>
-        </div>
-        <p id="coordsLine" class="coords-line mono">Coordinates: —</p>
-      </article>
-
-      <!-- 7. Forecast Panel (Hourly / 5-Day Toggle) -->
-      <section class="bento-card forecast-card" aria-label="Forecast timeline">
-        <div class="forecast-head">
-          <div>
-            <h3 class="card-title">Forecast Outlook</h3>
-            <p class="card-sub">Switch between upcoming hours and daily summary</p>
-          </div>
-          <div class="forecast-toggle" role="group" aria-label="Forecast view">
+          <div class="toggle-group" role="group" aria-label="Forecast mode">
             <button type="button" class="ft-btn active" data-mode="hourly">Hourly</button>
             <button type="button" class="ft-btn" data-mode="daily">5-Day</button>
           </div>
@@ -301,35 +238,58 @@
         <div id="dailyList" class="daily-list hidden"></div>
       </section>
 
-      <!-- 8. Uploaded Condition Icon Gallery -->
-      <section class="bento-card gallery-card" aria-label="Weather condition icon gallery">
-        <div class="gallery-head">
-          <h3 class="card-title">Weather Conditions</h3>
-          <span class="card-sub">Active condition highlighted</span>
+      <!-- 4. Temperature Trend Chart -->
+      <section class="card curve-card" aria-label="Temperature trend">
+        <div class="section-head">
+          <div>
+            <h3 class="section-title">Temperature Trend</h3>
+            <p class="section-sub">Next 24 hours &bull; Tap or hover points</p>
+          </div>
+          <div class="curve-stats">
+            <span>H: <strong id="curvePeak">--</strong></span>
+            <span>L: <strong id="curveLow">--</strong></span>
+            <span>Avg: <strong id="curveAvg">--</strong></span>
+          </div>
         </div>
+
+        <div id="curveStage" class="curve-stage">
+          <svg id="tempCurveSvg" viewBox="0 0 640 190" preserveAspectRatio="none" aria-label="Temperature curve chart"></svg>
+          <div id="curveTooltip" class="curve-tooltip hidden" role="status">
+            <img id="tipIcon" src="assets/icons/clouds.png" alt="" />
+            <div>
+              <strong id="tipTemp">—</strong>
+              <span id="tipTime">—</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Weather Icons Row -->
+      <section class="card gallery-card" aria-label="Weather condition icons">
+        <h3 class="section-title">Condition Icons</h3>
         <div class="icon-gallery">
           <div class="gallery-item" data-cond="Clear">
-            <img src="assets/icons/clear.png" alt="Clear sky icon" />
+            <img src="assets/icons/clear.png" alt="Clear" />
             <span>Clear</span>
           </div>
           <div class="gallery-item" data-cond="Clouds">
-            <img src="assets/icons/clouds.png" alt="Cloudy icon" />
+            <img src="assets/icons/clouds.png" alt="Clouds" />
             <span>Clouds</span>
           </div>
           <div class="gallery-item" data-cond="Mist">
-            <img src="assets/icons/mist.png" alt="Mist icon" />
+            <img src="assets/icons/mist.png" alt="Mist" />
             <span>Mist</span>
           </div>
           <div class="gallery-item" data-cond="Drizzle">
-            <img src="assets/icons/drizzle.png" alt="Drizzle icon" />
+            <img src="assets/icons/drizzle.png" alt="Drizzle" />
             <span>Drizzle</span>
           </div>
           <div class="gallery-item" data-cond="Rain">
-            <img src="assets/icons/rain.png" alt="Rain icon" />
+            <img src="assets/icons/rain.png" alt="Rain" />
             <span>Rain</span>
           </div>
           <div class="gallery-item" data-cond="Snow">
-            <img src="assets/icons/snow.png" alt="Snow icon" />
+            <img src="assets/icons/snow.png" alt="Snow" />
             <span>Snow</span>
           </div>
         </div>
@@ -339,32 +299,26 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <p>Atmosphere &bull; Trainlyze Web Development Task 2 &bull; Project 01</p>
-      <p class="footer-note">OpenWeatherMap API with live zero-key Open-Meteo fallback</p>
+      <p>SkyView Weather &bull; Trainlyze Task 2</p>
+      <p>OpenWeatherMap API + Live Open-Meteo Fallback</p>
     </div>
   </footer>
 
   <!-- API Key Modal -->
   <div id="apiKeyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal">
-      <div class="modal-header">
-        <h2 id="modalTitle" class="modal-title">OpenWeatherMap API Key</h2>
+      <div class="modal-head">
+        <h2 id="modalTitle">OpenWeatherMap API Key</h2>
         <button type="button" id="closeModalBtn" class="modal-close" aria-label="Close modal">&times;</button>
       </div>
       <p class="modal-desc">
-        Paste your free OpenWeatherMap API key to query <code>api.openweathermap.org</code> directly. It stays stored only in your browser. Leave it blank to use the live Open-Meteo weather feed automatically.
+        Enter your OpenWeatherMap API key to query <code>api.openweathermap.org</code> directly. Leave it empty to keep using the live free Open-Meteo feed automatically.
       </p>
       <form id="apiKeyForm">
         <label for="apiKeyInput" class="input-label">API Key</label>
-        <input
-          type="password"
-          id="apiKeyInput"
-          class="modal-input"
-          placeholder="Enter your OpenWeatherMap API key…"
-          autocomplete="off"
-        />
+        <input type="password" id="apiKeyInput" class="modal-input" placeholder="Paste API key…" autocomplete="off" />
         <div class="modal-actions">
-          <button type="button" id="clearKeyBtn" class="ghost-btn">Use Live Fallback</button>
+          <button type="button" id="clearKeyBtn" class="header-btn">Use Live Fallback</button>
           <button type="submit" class="primary-btn">Save &amp; Reload</button>
         </div>
       </form>

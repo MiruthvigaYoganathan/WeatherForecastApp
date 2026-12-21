@@ -554,7 +554,7 @@ async function fetchOpenMeteo({ city, lat, lon }) {
 function renderTempCurve(hourly) {
   if (!Array.isArray(hourly) || hourly.length < 2) {
     state.curvePoints = [];
-    el.tempCurveSvg.innerHTML = `<text x="320" y="96" text-anchor="middle" fill="rgba(226,232,240,0.55)" font-size="13">Hourly trend unavailable</text>`;
+    el.tempCurveSvg.innerHTML = `<text x="320" y="96" text-anchor="middle" fill="#64748b" font-size="13">Hourly trend unavailable</text>`;
     el.curvePeak.textContent = "--";
     el.curveLow.textContent = "--";
     el.curveAvg.textContent = "--";
@@ -601,9 +601,9 @@ function renderTempCurve(hourly) {
   const dotsAndLabels = pts
     .map(
       (p) => `
-        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.6" fill="#ffffff" stroke="var(--accent)" stroke-width="2" />
-        <text x="${p.x.toFixed(1)}" y="${(p.y - 11).toFixed(1)}" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700" font-family="JetBrains Mono, monospace">${fmtTemp(p.tempC)}°</text>
-        <text x="${p.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="rgba(226,232,240,0.68)" font-size="10.5" font-family="Inter, sans-serif">${p.time}</text>
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#ffffff" stroke="#0284c7" stroke-width="2.5" />
+        <text x="${p.x.toFixed(1)}" y="${(p.y - 12).toFixed(1)}" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="700" font-family="Inter, sans-serif">${fmtTemp(p.tempC)}°</text>
+        <text x="${p.x.toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="500" font-family="Inter, sans-serif">${p.time}</text>
       `
     )
     .join("");
@@ -611,14 +611,14 @@ function renderTempCurve(hourly) {
   el.tempCurveSvg.innerHTML = `
     <defs>
       <linearGradient id="tempArea" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.38" />
-        <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.0" />
+        <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.32" />
+        <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.02" />
       </linearGradient>
     </defs>
     <path d="${areaD}" fill="url(#tempArea)" />
-    <path d="${lineD}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" />
+    <path d="${lineD}" fill="none" stroke="#0284c7" stroke-width="3" stroke-linecap="round" />
     ${dotsAndLabels}
-    <line id="curveCross" x1="0" y1="${padT - 8}" x2="0" y2="${H - padB + 6}" stroke="rgba(255,255,255,0.35)" stroke-dasharray="4 4" visibility="hidden" />
+    <line id="curveCross" x1="0" y1="${padT - 8}" x2="0" y2="${H - padB + 6}" stroke="rgba(2,132,199,0.45)" stroke-dasharray="4 4" visibility="hidden" />
   `;
 }
 
