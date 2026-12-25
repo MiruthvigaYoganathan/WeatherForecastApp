@@ -30,14 +30,18 @@ const CONDITION_ICONS = {
 
 const SUN_ARC_LENGTH = 314.16; // π * 100
 
+const urlParams = new URLSearchParams(window.location.search);
+const initialCityParam = urlParams.get("city")?.trim();
+
 const state = {
   unit: localStorage.getItem(STORAGE.unit) || "metric",
-  city: localStorage.getItem(STORAGE.city) || "London",
+  city: initialCityParam || localStorage.getItem(STORAGE.city) || "London",
   apiKey: localStorage.getItem(STORAGE.apiKey) || DEFAULT_OWM_API_KEY,
   recents: safeParse(localStorage.getItem(STORAGE.recents), []),
   forecastMode: "hourly",
   payload: null,
   curvePoints: [],
+  lastTarget: null,
 };
 
 const el = {
@@ -319,10 +323,36 @@ function updateAtmosphere(condition, isDay) {
 async function fetchTimeout(url, ms = 10000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
+  const sep = url.includes("?") ? "&" : "?";
+  const freshUrl = `${url}${sep}_ts=${Date.now()}`;
   try {
-    return await fetch(url, { signal: controller.signal });
+    return await fetch(freshUrl, { signal: controller.signal, cache: "no-store" });
   } finally {
     clearTimeout(timer);
+  }
+}
+
+function pickBestGeoResult(results, query) {
+  if (!Array.isArray(results) || !results.length) return null;
+  const q = String(query || "").trim().toLowerCase();
+  const exact = results.filter((r) => String(r.name || "").trim().toLowerCase() === q);
+  const pool = exact.length ? exact : results;
+  return [...pool].sort((a, b) => (b.population || 0) - (a.population || 0))[0];
+}
+
+async function reverseGeocode(lat, lon) {
+  try {
+    const res = await fetchTimeout(
+      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`,
+      6000
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    const name = data.city || data.locality || data.principalSubdivision;
+    if (!name) return null;
+    return { name, country: data.countryCode || "—" };
+  } catch {
+    return null;
   }
 }
 
@@ -428,28 +458,35 @@ async function fetchOWM({ city, lat, lon }, apiKey) {
 async function fetchOpenMeteo({ city, lat, lon }) {
   let placeName = city || "Your Location";
   let countryCode = "—";
-  let latitude = lat;
-  let longitude = lon;
+  let latitude = typeof lat === "number" ? Number(lat.toFixed(2)) : lat;
+  let longitude = typeof lon === "number" ? Number(lon.toFixed(2)) : lon;
 
   if (city) {
     const geoRes = await fetchTimeout(
-      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`
+      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=5&language=en&format=json`
     );
     if (!geoRes.ok) throw new Error("Geocoding service unreachable. Check your internet connection.");
     const geo = await geoRes.json();
-    if (!geo.results?.length) throw new Error(`City "${city}" was not found. Please check the spelling.`);
-    placeName = geo.results[0].name;
-    countryCode = geo.results[0].country_code || geo.results[0].country || "—";
-    latitude = geo.results[0].latitude;
-    longitude = geo.results[0].longitude;
+    const best = pickBestGeoResult(geo.results, city);
+    if (!best) throw new Error(`City "${city}" was not found. Please check the spelling.`);
+    placeName = best.name;
+    countryCode = best.country_code || best.country || "—";
+    latitude = Number(best.latitude.toFixed(2));
+    longitude = Number(best.longitude.toFixed(2));
+  } else if (typeof latitude === "number" && typeof longitude === "number") {
+    const rev = await reverseGeocode(latitude, longitude);
+    if (rev) {
+      placeName = rev.name;
+      countryCode = rev.country;
+    }
   }
 
   const url =
     `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
-    `&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,cloud_cover,surface_pressure,wind_speed_10m,wind_direction_10m` +
+    `&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m` +
     `&hourly=temperature_2m,weather_code,visibility` +
     `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max` +
-    `&timezone=auto&forecast_days=5`;
+    `&wind_speed_unit=kmh&timezone=auto&forecast_days=5`;
 
   const res = await fetchTimeout(url);
   if (!res.ok) throw new Error("Live forecast service is temporarily unavailable.");
@@ -531,7 +568,7 @@ async function fetchOpenMeteo({ city, lat, lon }) {
     tempMinC: dMin[0],
     tempMaxC: dMax[0],
     humidity: cur.relative_humidity_2m,
-    pressure: typeof cur.surface_pressure === "number" ? Math.round(cur.surface_pressure) : null,
+    pressure: typeof cur.pressure_msl === "number" ? Math.round(cur.pressure_msl) : null,
     visibilityKm: typeof hVis[idx] === "number" ? hVis[idx] / 1000 : null,
     clouds: cur.cloud_cover ?? null,
     uvMax: typeof data.daily?.uv_index_max?.[0] === "number" ? data.daily.uv_index_max[0] : null,
@@ -791,6 +828,7 @@ function render(p) {
 async function loadWeather(target) {
   hideError();
   setLoading(true);
+  state.lastTarget = target;
 
   try {
     const data = state.apiKey
@@ -800,6 +838,16 @@ async function loadWeather(target) {
     state.city = data.city;
     localStorage.setItem(STORAGE.city, data.city);
     saveRecentCity(data.city);
+
+    // Keep URL shareable so opening the same link on mobile & laptop shows the same city
+    try {
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.set("city", data.city);
+      window.history.replaceState({}, "", nextUrl.toString());
+    } catch {
+      // Ignore if running from file://
+    }
+
     render(data);
     setLoading(false);
   } catch (err) {
@@ -879,7 +927,7 @@ el.locateBtn.addEventListener("click", () => {
       if (state.payload) el.weatherContent.classList.remove("hidden");
       showError("Location permission denied. Please search for your city instead.");
     },
-    { timeout: 10000 }
+    { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
   );
 });
 
@@ -926,3 +974,21 @@ el.clearKeyBtn.addEventListener("click", () => {
 // Boot
 renderRecents();
 loadByCity(state.city);
+
+// Auto-refresh every 5 minutes and when returning to a stale tab (> 2 minutes)
+setInterval(() => {
+  if (!document.hidden && state.lastTarget) {
+    loadWeather(state.lastTarget);
+  }
+}, 5 * 60 * 1000);
+
+document.addEventListener("visibilitychange", () => {
+  if (
+    !document.hidden &&
+    state.lastTarget &&
+    state.payload?.fetchedAt &&
+    Date.now() - state.payload.fetchedAt.getTime() > 2 * 60 * 1000
+  ) {
+    loadWeather(state.lastTarget);
+  }
+});
